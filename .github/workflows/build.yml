@@ -1,0 +1,27 @@
+name: Build exe
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install mss numpy pynput pywin32 pyinstaller
+
+      - name: Build exe
+        run: pyinstaller --onefile --noconsole --name UZEX_MACRO roblox_helper.py
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: UZEX_MACRO
+          path: dist/UZEX_MACRO.exe
