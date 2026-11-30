@@ -7,7 +7,7 @@ Chức năng:
   F8  Auto enzo+long điếu hải (giữ chuột để con trỏ xanh dương nằm trong vùng xanh lá)
   F9  Dừng tất cả
   F10 Thêm điểm lane (rhythm) tại vị trí chuột, theo thứ tự A, S, D
-  F11 Đặt vùng thanh slider (bấm 2 lần: góc trên-trái, rồi góc dưới-phải)
+  =   Đặt vùng thanh slider (bấm 2 lần: góc trên-trái, rồi góc dưới-phải)
   Xóa cấu hình: nút "Xóa calib"
 
 Cài đặt:  pip install mss numpy pynput pywin32
@@ -31,7 +31,7 @@ BASE_DIR = Path(sys.executable).parent if getattr(sys, "frozen", False) else Pat
 CFG_FILE = BASE_DIR / "helper_config.json"
 LANE_KEYS = ["a", "s", "d"]
 HOTKEYS = {keyboard.Key.f5, keyboard.Key.f6, keyboard.Key.f7, keyboard.Key.f8,
-           keyboard.Key.f9, keyboard.Key.f10, keyboard.Key.f11}
+           keyboard.Key.f9, keyboard.Key.f10, keyboard.KeyCode.from_char("=")}
 
 kb = keyboard.Controller()
 ms = mouse.Controller()
@@ -44,7 +44,7 @@ MODES = [("rm", "Rùa + mực", "F7 · Chạy"),
          ("mc", "Ghi / Phát", "F5 ghi · F6 phát")]
 DESC = {
     "rm": "Quét pixel ở vạch đánh của 3 lane rồi tự nhấn A, S, D. Rê chuột tới từng vạch và bấm F10 để calib.",
-    "el": "Theo dõi thanh trượt và giữ chuột để con trỏ xanh dương nằm trong vùng xanh lá. Bấm F11 hai lần để chọn vùng.",
+    "el": "Theo dõi thanh trượt và giữ chuột để con trỏ xanh dương nằm trong vùng xanh lá. Bấm phím = hai lần để chọn vùng.",
     "mc": "Ghi thao tác chuột và phím rồi phát lại đúng nhịp. Chỉnh số vòng và thời gian nghỉ ở bên dưới.",
 }
 
@@ -171,7 +171,7 @@ class App:
         tk.Label(card, textvariable=self.status, bg=PANEL, fg=FG,
                  font=("Segoe UI", 14, "bold")).pack(pady=12)
 
-        tk.Label(self.root, text="F5 ghi · F6 phát · F7 Rùa+mực · F8 Enzo+Long · F9 dừng · F10 lane · F11 vùng slider",
+        tk.Label(self.root, text="F5 ghi · F6 phát · F7 Rùa+mực · F8 Enzo+Long · F9 dừng · F10 lane · = vùng slider",
                  bg=BG, fg=DIM, wraplength=410, justify="left",
                  font=("Segoe UI", 8)).pack(side="bottom", padx=24, pady=(0, 12), anchor="w")
 
@@ -234,7 +234,7 @@ class App:
         spin_row("el", [("Độ nhạy (px)", "dz", self.v_dz, 1, 50)])
         btn_row("el", [("BẮT ĐẦU (F8)", self.start_slider, True)])
         btn_row("el", [("Dừng (F9)", self.stop_all, False), ("Xóa vùng", self.clear_slider, False)])
-        note("el", "Calib: rê chuột tới góc trên-trái thanh slider bấm F11, rồi góc dưới-phải bấm F11.")
+        note("el", "Calib: rê chuột tới góc trên-trái thanh slider bấm =, rồi góc dưới-phải bấm =.")
 
         page_head("mc")
         spin_row("mc", [("Số vòng (0 = liên tục)", "loops", 1, 0, 9999),
@@ -253,7 +253,7 @@ class App:
             "<f7>": lambda: (self.select_mode("rm"), self.start_rhythm()),
             "<f8>": lambda: (self.select_mode("el"), self.start_slider()),
             "<f9>": self.stop_all,
-            "<f10>": self.add_lane, "<f11>": self.add_slider_point})
+            "<f10>": self.add_lane, "=": self.add_slider_point})
         self.hk.start()
         self.k_listener = keyboard.Listener(on_press=self.rec_key_press, on_release=self.rec_key_release)
         self.m_listener = mouse.Listener(on_click=self.rec_click, on_move=self.rec_move)
@@ -359,7 +359,7 @@ class App:
     def refresh_info(self):
         def apply():
             self.info_vars["rm"].set(f"Lane đã calib: {len(self.cfg['lanes'])}/3  (F10)")
-            self.info_vars["el"].set("Vùng slider: " + ("đã đặt" if self.cfg.get("slider") else "chưa đặt") + "  (F11)")
+            self.info_vars["el"].set("Vùng slider: " + ("đã đặt" if self.cfg.get("slider") else "chưa đặt") + "  (=)")
             self.info_vars["mc"].set(f"Macro hiện có: {len(self.events)} sự kiện")
         self.root.after(0, apply)
 
@@ -496,7 +496,7 @@ class App:
     # ---------- auto slider ----------
     def start_slider(self):
         if not self.cfg.get("slider"):
-            self.set_status("Chưa có vùng slider: F11 hai lần")
+            self.set_status("Chưa có vùng slider: phím = hai lần")
             return
         self.stop_all()
         self.cfg["deadzone"] = self.v_dz
