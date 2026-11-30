@@ -33,6 +33,12 @@ LANE_KEYS = ["a", "s", "d"]
 HOTKEYS = {keyboard.Key.f5, keyboard.Key.f6, keyboard.Key.f7, keyboard.Key.f8,
            keyboard.Key.f9, keyboard.Key.f10, keyboard.KeyCode.from_char("=")}
 
+try:
+    import ctypes
+    ctypes.windll.winmm.timeBeginPeriod(1)
+except Exception:
+    pass
+
 kb = keyboard.Controller()
 ms = mouse.Controller()
 
@@ -479,19 +485,25 @@ class App:
         thr = self.v_thr
         with mss.mss() as sct:
             def lum(l):
-                img = np.array(sct.grab({"left": l["x"] - 2, "top": l["y"] - 2, "width": 5, "height": 5}))
+                img = np.array(sct.grab({"left": l["x"] - 1, "top": l["y"] - 1, "width": 3, "height": 3}))
                 return float(img[:, :, :3].mean())
             base = [np.median([lum(l) for _ in range(15)]) for l in lanes]
             last = [0.0] * len(lanes)
+            rel = [0.0] * len(lanes)      # thời điểm cần nhả phím (0 = không đang giữ)
             while not self.stop.is_set():
-                now = time.perf_counter()
                 for i, l in enumerate(lanes):
-                    if now - last[i] > 0.09 and abs(lum(l) - base[i]) > thr:
-                        kb.press(l["key"])
-                        time.sleep(0.03)
+                    now = time.perf_counter()
+                    if rel[i] and now >= rel[i]:
                         kb.release(l["key"])
-                        last[i] = time.perf_counter()
-                time.sleep(0.001)
+                        rel[i] = 0.0
+                    if now - last[i] > 0.09 and not rel[i] and abs(lum(l) - base[i]) > thr:
+                        kb.press(l["key"])
+                        last[i] = rel[i] = time.perf_counter()
+                        rel[i] += 0.03
+                time.sleep(0)
+        for i, l in enumerate(lanes):
+            if rel[i]:
+                kb.release(l["key"])
 
     # ---------- auto slider ----------
     def start_slider(self):
@@ -523,7 +535,7 @@ class App:
                     elif not want and holding and cx.mean() > zx.mean() + dz:
                         ms.release(mouse.Button.left)
                         holding = False
-                time.sleep(0.005)
+                time.sleep(0.001)
         if holding:
             ms.release(mouse.Button.left)
 
