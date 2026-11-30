@@ -11,10 +11,11 @@ Chức năng:
   Xóa cấu hình: nút "Xóa calib"
 
 Cài đặt:  pip install mss numpy pynput pywin32
-Chạy:     python roblox_helper.py
-Đóng gói: pip install pyinstaller && pyinstaller --onefile --noconsole roblox_helper.py
+Chạy:     python uzex_macro.py
+Đóng gói: pip install pyinstaller && pyinstaller --onefile --noconsole uzex_macro.py
 """
 import json
+import sys
 import threading
 import time
 import tkinter as tk
@@ -26,7 +27,8 @@ import numpy as np
 import win32gui
 from pynput import keyboard, mouse
 
-CFG_FILE = Path(__file__).with_name("helper_config.json")
+BASE_DIR = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
+CFG_FILE = BASE_DIR / "helper_config.json"
 LANE_KEYS = ["a", "s", "d"]
 HOTKEYS = {keyboard.Key.f5, keyboard.Key.f6, keyboard.Key.f7, keyboard.Key.f8,
            keyboard.Key.f9, keyboard.Key.f10, keyboard.Key.f11}
