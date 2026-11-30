@@ -18,7 +18,7 @@ jobs:
         run: pip install mss numpy pynput pywin32 pyinstaller
 
       - name: Build exe
-        run: pyinstaller --onefile --noconsole --name UZEX_MACRO roblox_helper.py
+        run: pyinstaller --onefile --noconsole --name UZEX_MACRO uzex_macro.py
 
       - name: Upload exe
         uses: actions/upload-artifact@v4
