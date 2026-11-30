@@ -7,13 +7,26 @@ Chức năng:
   F8  Auto enzo+long điếu hải (giữ chuột để con trỏ xanh dương nằm trong vùng xanh lá)
   F9  Dừng tất cả
   F10 Thêm điểm lane (rhythm) tại vị trí chuột, theo thứ tự A, S, D
-  =   Đặt vùng thanh slider (bấm 2 lần: góc trên-trái, rồi góc dưới-phải)
+  F4  Đặt vùng thanh slider (bấm 2 lần: góc trên-trái, rồi góc dưới-phải)
   Xóa cấu hình: nút "Xóa calib"
 
 Cài đặt:  pip install mss numpy pynput pywin32
 Chạy:     python uzex_macro.py
 Đóng gói: pip install pyinstaller && pyinstaller --onefile --noconsole uzex_macro.py
 """
+import ctypes
+try:                                              # tọa độ chuột và mss phải cùng hệ pixel thật
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)
+except Exception:
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
+try:
+    ctypes.windll.winmm.timeBeginPeriod(1)        # sleep() chính xác ~1ms thay vì ~15ms
+except Exception:
+    pass
+
 import json
 import sys
 import threading
@@ -31,13 +44,7 @@ BASE_DIR = Path(sys.executable).parent if getattr(sys, "frozen", False) else Pat
 CFG_FILE = BASE_DIR / "helper_config.json"
 LANE_KEYS = ["a", "s", "d"]
 HOTKEYS = {keyboard.Key.f5, keyboard.Key.f6, keyboard.Key.f7, keyboard.Key.f8,
-           keyboard.Key.f9, keyboard.Key.f10, keyboard.KeyCode.from_char("=")}
-
-try:
-    import ctypes
-    ctypes.windll.winmm.timeBeginPeriod(1)
-except Exception:
-    pass
+           keyboard.Key.f9, keyboard.Key.f10, keyboard.Key.f4}
 
 kb = keyboard.Controller()
 ms = mouse.Controller()
@@ -50,7 +57,7 @@ MODES = [("rm", "Rùa + mực", "F7 · Chạy"),
          ("mc", "Ghi / Phát", "F5 ghi · F6 phát")]
 DESC = {
     "rm": "Quét pixel ở vạch đánh của 3 lane rồi tự nhấn A, S, D. Rê chuột tới từng vạch và bấm F10 để calib.",
-    "el": "Theo dõi thanh trượt và giữ chuột để con trỏ xanh dương nằm trong vùng xanh lá. Bấm phím = hai lần để chọn vùng.",
+    "el": "Theo dõi thanh trượt và giữ chuột để con trỏ xanh dương nằm trong vùng xanh lá. Bấm phím F4 hai lần để chọn vùng.",
     "mc": "Ghi thao tác chuột và phím rồi phát lại đúng nhịp. Chỉnh số vòng và thời gian nghỉ ở bên dưới.",
 }
 
@@ -95,8 +102,13 @@ def focus_roblox():
     if not hwnd:
         return False
     try:
+        if win32gui.IsIconic(hwnd):
+            win32gui.ShowWindow(hwnd, 9)          # SW_RESTORE
+        kb.press(keyboard.Key.alt)                # mẹo để Windows cho phép đổi cửa sổ nền
+        kb.release(keyboard.Key.alt)
         win32gui.SetForegroundWindow(hwnd)
-        return True
+        time.sleep(0.15)
+        return win32gui.GetForegroundWindow() == hwnd
     except Exception:
         return False
 
@@ -125,6 +137,16 @@ def draw_squid(cv, x, y, fg, bg):
     for dx in (10, 17, 27, 34):
         cv.create_line(x + dx, y + 28, x + dx + (dx - 22) // 4, y + 36, x + dx - (dx - 22) // 6, y + 46,
                        fill=fg, width=3, smooth=True)
+
+
+def _longest_run(cols, gap=2):
+    """cols: mảng bool theo trục x -> (đầu, cuối) của đoạn liên tục dài nhất, hoặc None."""
+    idx = np.flatnonzero(cols)
+    if idx.size == 0:
+        return None
+    parts = np.split(idx, np.flatnonzero(np.diff(idx) > gap) + 1)
+    best = max(parts, key=len)
+    return int(best[0]), int(best[-1])
 
 
 class App:
@@ -177,7 +199,7 @@ class App:
         tk.Label(card, textvariable=self.status, bg=PANEL, fg=FG,
                  font=("Segoe UI", 14, "bold")).pack(pady=12)
 
-        tk.Label(self.root, text="F5 ghi · F6 phát · F7 Rùa+mực · F8 Enzo+Long · F9 dừng · F10 lane · = vùng slider",
+        tk.Label(self.root, text="F5 ghi · F6 phát · F7 Rùa+mực · F8 Enzo+Long · F9 dừng · F10 lane · F4 vùng slider",
                  bg=BG, fg=DIM, wraplength=410, justify="left",
                  font=("Segoe UI", 8)).pack(side="bottom", padx=24, pady=(0, 12), anchor="w")
 
@@ -240,7 +262,7 @@ class App:
         spin_row("el", [("Độ nhạy (px)", "dz", self.v_dz, 1, 50)])
         btn_row("el", [("BẮT ĐẦU (F8)", self.start_slider, True)])
         btn_row("el", [("Dừng (F9)", self.stop_all, False), ("Xóa vùng", self.clear_slider, False)])
-        note("el", "Calib: rê chuột tới góc trên-trái thanh slider bấm =, rồi góc dưới-phải bấm =.")
+        note("el", "Calib: rê chuột tới góc trên-trái thanh slider bấm F4, rồi góc dưới-phải bấm F4.")
 
         page_head("mc")
         spin_row("mc", [("Số vòng (0 = liên tục)", "loops", 1, 0, 9999),
@@ -259,7 +281,7 @@ class App:
             "<f7>": lambda: (self.select_mode("rm"), self.start_rhythm()),
             "<f8>": lambda: (self.select_mode("el"), self.start_slider()),
             "<f9>": self.stop_all,
-            "<f10>": self.add_lane, "=": self.add_slider_point})
+            "<f10>": self.add_lane, "<f4>": self.add_slider_point})
         self.hk.start()
         self.k_listener = keyboard.Listener(on_press=self.rec_key_press, on_release=self.rec_key_release)
         self.m_listener = mouse.Listener(on_click=self.rec_click, on_move=self.rec_move)
@@ -365,7 +387,7 @@ class App:
     def refresh_info(self):
         def apply():
             self.info_vars["rm"].set(f"Lane đã calib: {len(self.cfg['lanes'])}/3  (F10)")
-            self.info_vars["el"].set("Vùng slider: " + ("đã đặt" if self.cfg.get("slider") else "chưa đặt") + "  (=)")
+            self.info_vars["el"].set("Vùng slider: " + ("đã đặt" if self.cfg.get("slider") else "chưa đặt") + "  (F4)")
             self.info_vars["mc"].set(f"Macro hiện có: {len(self.events)} sự kiện")
         self.root.after(0, apply)
 
@@ -485,30 +507,24 @@ class App:
         thr = self.v_thr
         with mss.mss() as sct:
             def lum(l):
-                img = np.array(sct.grab({"left": l["x"] - 1, "top": l["y"] - 1, "width": 3, "height": 3}))
+                img = np.array(sct.grab({"left": l["x"] - 2, "top": l["y"] - 2, "width": 5, "height": 5}))
                 return float(img[:, :, :3].mean())
             base = [np.median([lum(l) for _ in range(15)]) for l in lanes]
             last = [0.0] * len(lanes)
-            rel = [0.0] * len(lanes)      # thời điểm cần nhả phím (0 = không đang giữ)
             while not self.stop.is_set():
+                now = time.perf_counter()
                 for i, l in enumerate(lanes):
-                    now = time.perf_counter()
-                    if rel[i] and now >= rel[i]:
-                        kb.release(l["key"])
-                        rel[i] = 0.0
-                    if now - last[i] > 0.09 and not rel[i] and abs(lum(l) - base[i]) > thr:
+                    if now - last[i] > 0.09 and abs(lum(l) - base[i]) > thr:
                         kb.press(l["key"])
-                        last[i] = rel[i] = time.perf_counter()
-                        rel[i] += 0.03
-                time.sleep(0)
-        for i, l in enumerate(lanes):
-            if rel[i]:
-                kb.release(l["key"])
+                        time.sleep(0.03)
+                        kb.release(l["key"])
+                        last[i] = time.perf_counter()
+                time.sleep(0.001)
 
     # ---------- auto slider ----------
     def start_slider(self):
         if not self.cfg.get("slider"):
-            self.set_status("Chưa có vùng slider: phím = hai lần")
+            self.set_status("Chưa có vùng slider: phím F4 hai lần")
             return
         self.stop_all()
         self.cfg["deadzone"] = self.v_dz
@@ -519,23 +535,40 @@ class App:
         focus_roblox()
         x, y, w, h = self.cfg["slider"]
         dz = self.v_dz
-        holding = False
+        min_px = max(1, h // 4)           # cột phải có đủ pixel màu mới tính (lọc nhiễu)
+        holding, zone = False, None
+        last_seen = last_ui = time.perf_counter()
         with mss.mss() as sct:
             while not self.stop.is_set():
-                a = np.array(sct.grab({"left": x, "top": y, "width": w, "height": h}))[:, :, :3].astype(int)
+                a = np.array(sct.grab({"left": x, "top": y, "width": w, "height": h}))[:, :, :3].astype(np.int16)
                 b, g, r = a[:, :, 0], a[:, :, 1], a[:, :, 2]
                 cursor = (b > 150) & (r < 100) & (b - g > 40)       # con trỏ xanh dương
-                zone = (g > 150) & (r < 130) & (b < 130)             # vùng xanh lá
-                cx, zx = np.where(cursor.any(axis=0))[0], np.where(zone.any(axis=0))[0]
-                if len(cx) and len(zx):
-                    want = cx.mean() < zx.mean() - dz
-                    if want and not holding:
+                zmask = (g > 150) & (r < 130) & (b < 130)           # vùng xanh lá
+                c = _longest_run(cursor.sum(axis=0) >= min_px)
+                z = _longest_run(zmask.sum(axis=0) >= min_px)
+                if z:
+                    zone = z                    # con trỏ che vùng xanh -> dùng vị trí lần trước
+                now = time.perf_counter()
+                msg = None
+                if c and zone:
+                    last_seen = now
+                    cx, zc = (c[0] + c[1]) / 2, (zone[0] + zone[1]) / 2
+                    if cx < zc - dz and not holding:
                         ms.press(mouse.Button.left)
                         holding = True
-                    elif not want and holding and cx.mean() > zx.mean() + dz:
+                    elif cx > zc + dz and holding:
                         ms.release(mouse.Button.left)
                         holding = False
-                time.sleep(0.001)
+                    msg = f"Con trỏ {cx:.0f} | vùng {zc:.0f} | {'GIỮ' if holding else 'NHẢ'}"
+                else:
+                    if holding and now - last_seen > 0.4:     # mất hình quá lâu -> nhả chuột
+                        ms.release(mouse.Button.left)
+                        holding = False
+                    msg = "Không thấy " + ("con trỏ xanh dương" if not c else "vùng xanh lá")
+                if now - last_ui > 0.3 and msg:
+                    self.set_status(msg)
+                    last_ui = now
+                time.sleep(0.002)
         if holding:
             ms.release(mouse.Button.left)
 
