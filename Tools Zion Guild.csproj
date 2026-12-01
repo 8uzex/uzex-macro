@@ -1,0 +1,89 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{70C44ADB-2CAE-4F3F-BE3E-62D1E3E91B8F}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>MiniGameHelper</RootNamespace>
+    <AssemblyName>Tool JESS Guild</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Tools ZION Guild.ico</ApplicationIcon>
+    <StartupObject>MiniGameHelper.Program</StartupObject>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="ActionButton.cs" />
+    <Compile Include="CalibrationForm.cs" />
+    <Compile Include="ClickRecorderPanel.cs" />
+    <Compile Include="ClickTrack.cs" />
+    <Compile Include="Detector.cs" />
+    <Compile Include="DiagnosticLog.cs" />
+    <Compile Include="FrameUpdate.cs" />
+    <Compile Include="GameChoice.cs" />
+    <Compile Include="GameKind.cs" />
+    <Compile Include="GameWindowChoice.cs" />
+    <Compile Include="HitLineProbe.cs" />
+    <Compile Include="JessIcon.cs" />
+    <Compile Include="JessTheme.cs" />
+    <Compile Include="Layout.cs" />
+    <Compile Include="LayoutFinder.cs" />
+    <Compile Include="LicenceHome.cs" />
+    <Compile Include="License.cs" />
+    <Compile Include="LicenseFailure.cs" />
+    <Compile Include="LicenseResult.cs" />
+    <Compile Include="MainForm.cs" />
+    <Compile Include="Native.cs" />
+    <Compile Include="Note.cs" />
+    <Compile Include="Pixels.cs" />
+    <Compile Include="PrecisionWait.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="AssemblyInfo.cs" />
+    <Compile Include="ReplayAlarm.cs" />
+    <Compile Include="RhythmTracker.cs" />
+    <Compile Include="Runner.cs" />
+    <Compile Include="SliderDetector.cs" />
+    <Compile Include="SliderTracker.cs" />
+    <Compile Include="SliderView.cs" />
+    <Compile Include="SpanX.cs" />
+    <Compile Include="StateView.cs" />
+    <Compile Include="TargetWindow.cs" />
+    <Compile Include="ToolState.cs" />
+    <Compile Include="Track.cs" />
+    <Compile Include="TrackDecision.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="app.manifest" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
