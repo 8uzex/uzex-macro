@@ -6,8 +6,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: microsoft/setup-msbuild@v2
-      - run: msbuild "Tools Zion Guild.csproj" /p:Configuration=Release
+      - run: msbuild "Tools ZION Guild.csproj" /p:Configuration=Release
       - uses: actions/upload-artifact@v4
         with:
-          name: exe
+          name: Tools-ZION-Guild
           path: bin/Release/*.exe
